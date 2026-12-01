@@ -113,7 +113,9 @@ function heartViewer(hearts, names)
     uicontrol(fig, 'Style', 'pushbutton', 'String', 'Wall thickness (6 sites)', 'Units', 'normalized', ...
         'Position', [0.81 0.21 0.18 0.06], 'Callback', @(~,~) startWallThickness(fig));
     uicontrol(fig, 'Style', 'pushbutton', 'String', 'Wall thickness (contours)', 'Units', 'normalized', ...
-        'Position', [0.81 0.045 0.18 0.06], 'Callback', @(~,~) startContourThickness(fig));
+        'Position', [0.81 0.065 0.18 0.045], 'Callback', @(~,~) startContourThickness(fig));
+    uicontrol(fig, 'Style', 'pushbutton', 'String', 'Wall thickness (8 rays)', 'Units', 'normalized', ...
+        'Position', [0.81 0.012 0.18 0.045], 'Callback', @(~,~) startRadialThickness(fig));
     S.playBtn = uicontrol(fig, 'Style', 'togglebutton', 'String', 'Play', 'Units', 'normalized', ...
         'Position', [0.82 0.12 0.15 0.05], 'Callback', @(~,~) playFrames(fig));
 
@@ -132,6 +134,12 @@ function startContourThickness(fig)
     S = guidata(fig);
     S.playBtn.Value = 0; S.playBtn.String = 'Play';
     wall_contours(S.hearts{S.k});
+end
+
+function startRadialThickness(fig)
+    S = guidata(fig);
+    S.playBtn.Value = 0; S.playBtn.String = 'Play';
+    wall_radial(S.hearts{S.k});
 end
 
 function typedValue(fig, which)

@@ -1,5 +1,24 @@
 # heart-transplant-bme543
 
+## Three-level, eight-ray wall thickness
+
+Run `results = wall_radial` (or `wall_radial(heart1)`) for one postoperative
+study. Select Apical/Mid/Basal slices in the short-axis data view and choose
+one frame range. Measure one location at a time: click inner-contour points
+and double-click to finish, then do the same for the outer contour. Finishing
+the outer contour automatically computes and saves eight radial measurements
+and advances to the next frame, with faint previous contours for reference.
+There is no Accept button. Each location produces a mean-thickness curve.
+
+Save the three locations for each of three studies in one folder, then run
+`compare_wall_radial` for within-study and across-study comparison plots.
+Run `demo_wall_radial` to generate nine explicitly synthetic results and
+preview the comparison figures without DICOM. See the
+[eight-ray guide](RADIAL_THICKNESS_GUIDE.md) for drawing, resuming, naming,
+the exact distance definition, unit assumptions and validation limits.
+The viewer also provides **Wall thickness (8 rays)**. All workflows require
+the entire `+wall` folder; download/extract the full repository.
+
 ## Contour-based regional mean wall thickness
 
 Run `result = wall_contours` to select a DICOM, or
