@@ -19,6 +19,20 @@ assert(~r.records{index}.included && nnz(r.records{index}.measured)==1);
 assert(isfile(fullfile(r.output_folder,'mid_11_15_21_months.png')));
 assert(isfile(fullfile(r.output_folder,'11_months_mid_vs_basal.png')));
 assert(isfile(fullfile(r.output_folder,'comparison_summary.csv')));
+% A repeat tracing may use a new dataset label for the same postoperative study.
+% Keep the labels visible and flag unverified identity instead of aborting.
+path=fullfile(nested,'11mo__mid_radial.csv'); contents=fileread(path);
+contents=strrep(contents,'11mo_,','11mo2_,');
+fid=fopen(path,'wt'); fprintf(fid,'%s',contents); fclose(fid);
+r=compare_wall_results(nested,[],false);
+assert(numel(r.figures)==2 && numel(r.included_indices)==4);
+assert(~isempty(strfind(r.regional_identity_note,'11mo2_')));
+assert(~isempty(strfind(fileread(fullfile(r.output_folder,'READ_ME.txt')),'Study-label check:')));
+for k=1:numel(r.figures), close(r.figures{k}); end
+% Re-running on the same folder must ignore its generated output directory.
+r=compare_wall_results(nested,[],false);
+assert(numel(r.records)==5);
+for k=1:numel(r.figures), close(r.figures{k}); end
 copyfile(fullfile(nested,'11mo__mid_radial.csv'),fullfile(nested,'duplicate_radial.csv'));
 caught=false;
 try
@@ -39,7 +53,7 @@ catch err
     caught=strcmp(err.identifier,'wallCompare:Mean');
 end
 assert(caught,'Incorrect saved means must be rejected.');
-fprintf('PASS: standalone CSV comparison, double-underscore names, gaps, exclusions, outputs, duplicates and mean validation.\n');
+fprintf('PASS: folder comparison, renamed study labels, repeated runs, gaps, exclusions, outputs, duplicates and mean validation.\n');
 end
 
 function fixture(path,month,site,n,values)

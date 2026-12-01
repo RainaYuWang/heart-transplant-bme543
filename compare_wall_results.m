@@ -1,8 +1,8 @@
 function report = compare_wall_results(inputPath, outputFolder, showFigures)
 % COMPARE_WALL_RESULTS Standalone comparison of the supplied RESULT exports.
-% report = compare_wall_results                 Choose RESULT.zip
-% report = compare_wall_results('C:\data\RESULT.zip')
-% report = compare_wall_results('C:\data\RESULT') % Already extracted folder
+% report = compare_wall_results                 Choose the RESULT folder
+% report = compare_wall_results('C:\data\RESULT')
+% report = compare_wall_results('C:\data\RESULT.zip') % Optional archive input
 % Optional: compare_wall_results(inputPath, outputFolder, false) hides figures.
 %
 % Reads *_radial.csv recursively; requires no DICOM, MAT files or +wall folder.
@@ -12,9 +12,8 @@ function report = compare_wall_results(inputPath, outputFolder, showFigures)
 report=[];
 if nargin<3, showFigures=true; end
 if nargin<1 || isempty(inputPath)
-    [name,folder]=uigetfile('*.zip','Select RESULT.zip (no need to unzip it)');
-    if isequal(name,0), return; end
-    inputPath=fullfile(folder,name);
+    inputPath=uigetdir(pwd,'Select the RESULT folder containing *_radial.csv files');
+    if isequal(inputPath,0), return; end
 end
 inputPath=char(inputPath);
 if nargin<2 || isempty(outputFolder)
@@ -75,15 +74,19 @@ end
 midIndices=[];
 for month=[11 15 21], midIndices=[midIndices select(records,month,'mid')]; end
 regionalIndices=[select(records,11,'mid') select(records,11,'basal')];
-if numel(regionalIndices)==2
-    assert(strcmp(records{regionalIndices(1)}.dataset,records{regionalIndices(2)}.dataset), ...
-        'wallCompare:Identity','The 11-month Mid and Basal files must belong to the same dataset.');
+regionalIdentityNote='';
+if numel(regionalIndices)==2 && ...
+        ~strcmp(records{regionalIndices(1)}.dataset,records{regionalIndices(2)}.dataset)
+    regionalIdentityNote=sprintf(['Study labels differ: Mid=%s; Basal=%s. ' ...
+        'Verify the same source acquisition before interpreting original frame numbers together.'], ...
+        records{regionalIndices(1)}.dataset,records{regionalIndices(2)}.dataset);
+    warning('wallCompare:StudyLabels','%s',regionalIdentityNote);
 end
 if ~isfolder(outputFolder), mkdir(outputFolder); end
 writeInventory(records,fullfile(outputFolder,'file_inventory.csv'));
 writeSummary(records(included),fullfile(outputFolder,'comparison_summary.csv'));
 writeFrames(records(included),fullfile(outputFolder,'included_frames.csv'));
-writeNotes(fullfile(outputFolder,'READ_ME.txt'));
+writeNotes(fullfile(outputFolder,'READ_ME.txt'),regionalIdentityNote);
 allValues=[];
 for k=included(:)', allValues=[allValues;records{k}.values(records{k}.measured)]; end
 padding=max(1,.08*(max(allValues)-min(allValues)));
@@ -99,15 +102,16 @@ else
     fprintf('Mid comparison needs at least two eligible postoperative studies.\n');
 end
 if numel(regionalIndices)==2
-    labels=cellfun(@(r) sprintf('%s (%d/%d frames)',displaySite(r.site),nnz(r.measured),numel(r.frames)), ...
+    labels=cellfun(@(r) sprintf('%s - %s (%d/%d frames)',displaySite(r.site),r.dataset,nnz(r.measured),numel(r.frames)), ...
         records(regionalIndices),'UniformOutput',false);
     figures{end+1}=makePlot(records(regionalIndices),labels,false, ...
         '11 months: Mid versus Basal wall thickness', ...
-        fullfile(outputFolder,'11_months_mid_vs_basal'),yLimits,showFigures);
+        fullfile(outputFolder,'11_months_mid_vs_basal'),yLimits,showFigures,regionalIdentityNote);
 else
     fprintf('11-month regional comparison requires both Mid and Basal.\n');
 end
-report=struct('records',{records},'included_indices',included,'figures',{figures},'output_folder',outputFolder);
+report=struct('records',{records},'included_indices',included,'figures',{figures}, ...
+    'output_folder',outputFolder,'regional_identity_note',regionalIdentityNote);
 fprintf('\nResult inventory:\n');
 for k=1:numel(records)
     r=records{k}; fprintf('  %g months / %s: %d/%d measured. %s\n',r.months,r.site,nnz(r.measured),numel(r.frames),r.reason);
@@ -198,7 +202,8 @@ function indices=select(records,months,site)
 indices=find(cellfun(@(r) r.included && r.months==months && strcmp(r.site,site),records))';
 end
 
-function fig=makePlot(records,labels,usePhase,name,stem,yLimits,showFigures)
+function fig=makePlot(records,labels,usePhase,name,stem,yLimits,showFigures,identityNote)
+if nargin<8, identityNote=''; end
 visibility='off'; if showFigures, visibility='on'; end
 fig=figure('Name',name,'NumberTitle','off','Color','w','Visible',visibility,'Position',[100 100 1100 700]);
 ax=axes('Parent',fig,'Position',[.09 .22 .87 .65]); hold(ax,'on');
@@ -217,12 +222,15 @@ end
 ylabel(ax,'Mean of eight radial wall thicknesses (mm)'); ylim(ax,yLimits);
 grid(ax,'on'); box(ax,'on'); title(ax,name,'Interpreter','none');
 legend(ax,[handles{:}],labels,'Location','northeast','Interpreter','none');
-footer=axes('Parent',fig,'Position',[.07 .035 .9 .12],'Visible','off');
+footer=axes('Parent',fig,'Position',[.07 .02 .9 .16],'Visible','off');
 notes={'Measured curves; no smoothing, interpolation, or automatic phase alignment.'; ...
     'ED is a user-entered label, not a verified phase. Missing frames remain gaps.'; ...
     'Source spacing assumes cm (unverified); displayed thickness is mm. 10 mm = 1 cm.'};
+if ~isempty(identityNote)
+    notes{end+1}='Different study labels: verify the same acquisition before comparing original frame numbers.';
+end
 for k=1:numel(notes)
-    text(footer,0,.95-(k-1)*.32,notes{k},'Units','normalized', ...
+    text(footer,0,.95-(k-1)*.24,notes{k},'Units','normalized', ...
         'FontSize',9,'Interpreter','none','VerticalAlignment','top');
 end
 set(fig,'PaperPositionMode','auto');
@@ -269,7 +277,7 @@ for k=1:numel(records)
 end
 end
 
-function writeNotes(path)
+function writeNotes(path,identityNote)
 fid=openOutput(path); cleanup=onCleanup(@() fclose(fid));
 fprintf(fid,['This comparison reads the exported CSV values without changing their units or boundaries.\n' ...
     'Included groups: Mid at 11/15/21 months; Basal at 11 months, when at least two measured frames exist.\n' ...
@@ -283,6 +291,7 @@ fprintf(fid,['This comparison reads the exported CSV values without changing the
     'Source spacing assumes cm and has not been independently calibrated; 10 mm = 1 cm.\n' ...
     'These radial measurements depend on boundary selection and corresponding anatomical slices.\n' ...
     'No normal-range clipping or inference of clinical improvement is performed.\n']);
+if ~isempty(identityNote), fprintf(fid,'\nStudy-label check: %s\n',identityNote); end
 end
 
 function fid=openOutput(path)

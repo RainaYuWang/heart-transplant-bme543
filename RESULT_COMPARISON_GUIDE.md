@@ -13,17 +13,20 @@ Save `compare_wall_results.m` in MATLAB's Current Folder, then run:
 report = compare_wall_results;
 ```
 
-Select `RESULT.zip` in the dialog. Extraction happens in a temporary directory
-and is cleaned up automatically. The original ZIP and source files are not
-changed. Alternatively, pass either the ZIP path or an extracted folder:
+Select your ordinary `RESULT` folder in the folder dialog, then click
+**Select Folder**. You do not need to create or select a ZIP file.
+The original result files are not changed. You can also pass the folder path:
 
 ```matlab
-report = compare_wall_results('C:\Users\hp\Desktop\RESULT.zip');
 report = compare_wall_results('C:\Users\hp\Desktop\RESULT');
 ```
 
 CSV files are discovered in nested folders too: selecting a parent folder
 containing `RESULT` is supported. Avoid including duplicate copies of a study.
+Save this function with the exact filename `compare_wall_results.m` and run
+`compare_wall_results`, not an older or renamed `compare_wall_radial` copy.
+For optional archive input, pass a ZIP path explicitly; extraction uses a
+temporary directory that is cleaned up automatically.
 
 ## Comparisons
 
@@ -43,6 +46,14 @@ display studies with different frame counts. This does not detect or align
 cardiac phase. The 11-month Mid/Basal comparison uses original frame numbers
 because those locations belong to the same study. Both figures use the same
 y-axis limits and show thickness in mm (`10 mm = 1 cm`).
+
+A repeat tracing can change the dataset label (for example, Mid `11mo2_`
+versus Basal `11mo_`). The program compares the requested 11-month files
+without requiring identical labels. It retains both labels in the legend,
+prints a warning, and records the identity check in `READ_ME.txt` and the
+returned report. The user must verify that these files represent the same
+source acquisition before interpreting their original frame numbers together.
+Matching postoperative months alone does not establish acquisition identity.
 
 The program validates study identity, frame numbers, statuses, the mm/cm
 conversion, and agreement between the saved mean and all eight ray distances.
@@ -73,7 +84,7 @@ assumption, which was not independently calibrated.
 For scripted use, choose an output directory and optionally hide the figures:
 
 ```matlab
-report = compare_wall_results('C:\data\RESULT.zip', 'C:\data\comparison_output', false);
+report = compare_wall_results('C:\data\RESULT', 'C:\data\comparison_output', false);
 ```
 
 When an explicit output directory is reused, the program replaces its own
