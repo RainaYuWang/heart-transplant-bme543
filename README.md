@@ -1,5 +1,14 @@
 # heart-transplant-bme543
 
+## Compare the available RESULT.zip measurements
+
+Run `report = compare_wall_results` and select `RESULT.zip`, or pass an
+extracted folder path. This standalone file reads the CSVs without requiring
+`+wall` or DICOM. It compares Mid at 11/15/21 months and Mid versus Basal at
+11 months, excludes one-frame results from cycle curves, and exports two
+comparison plots plus summary/inventory CSVs. See the
+[standalone comparison guide](RESULT_COMPARISON_GUIDE.md).
+
 ## Three-level, eight-ray wall thickness
 
 Run `results = wall_radial` (or `wall_radial(heart1)`) for one postoperative
