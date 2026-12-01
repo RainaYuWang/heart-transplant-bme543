@@ -51,7 +51,11 @@ dispose(fig); % Delete synchronously before the caller starts the next frame.
         for c=1:2
             p=state.points{c};
             if ~isempty(p) && (c<state.stage || state.stage==0), p=[p;p(1,:)]; end
-            contourLines(c)=plot(ax,p(:,1),p(:,2),'-o','Color',colors{c},'MarkerSize',3,'LineWidth',1.3,'HitTest','off');
+            % plot([],[]) can return no handles. A NaN placeholder creates
+            % exactly one invisible line, including on initial draw/redraw.
+            if isempty(p), p=[nan nan]; end
+            contourLines(c)=plot(ax,p(:,1),p(:,2),'-o','Color',colors{c},'MarkerSize',3, ...
+                'LineWidth',1.3,'HitTest','off','Tag',sprintf('wallRadialContour%d',c));
         end
         if ~isempty(state.fit)
             t=linspace(0,2*pi,161)'; circle=state.fit.center_pixel+state.fit.radius_mm*[cos(t) sin(t)]./spacing;
@@ -119,7 +123,9 @@ dispose(fig); % Delete synchronously before the caller starts the next frame.
     function updateCurrentLine()
         % Preserve the image handle between clicks so a double-click remains
         % a double-click on the same graphics object.
-        p=state.points{state.stage}; contourLines(state.stage).XData=p(:,1); contourLines(state.stage).YData=p(:,2);
+        p=state.points{state.stage};
+        if isempty(p), p=[nan nan]; end
+        set(contourLines(state.stage),'XData',p(:,1),'YData',p(:,2));
         live.XData=nan; live.YData=nan;
     end
     function key(~,event)
