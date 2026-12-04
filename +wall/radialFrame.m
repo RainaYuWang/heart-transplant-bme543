@@ -1,6 +1,7 @@
 function [m,status] = radialFrame(img,spacing,frame,range,previous,label,limits)
 % Sequential point drawing. Completing the OUTER polygon commits this frame.
 % No ROI wait, uiwait/uiresume or result-confirmation callback is used.
+% Previous-frame references start hidden on EVERY frame; toggle mid-drawing.
 m=[]; status='not_measured'; state=wall.radialInput([],'start',[],spacing);
 fig=figure('Name',sprintf('%s | Frame %d (%d/%d)',label,frame,frame-range(1)+1,diff(range)+1), ...
     'NumberTitle','off','WindowState','maximized','Color',[.1 .1 .1], ...
@@ -8,29 +9,34 @@ fig=figure('Name',sprintf('%s | Frame %d (%d/%d)',label,frame,frame-range(1)+1,d
     'WindowButtonDownFcn',@click,'WindowButtonMotionFcn',@motion,'WindowKeyPressFcn',@key);
 cleanup=onCleanup(@() dispose(fig));
 ax=axes(fig,'Position',[.035 .08 .69 .84],'Tag','wallRadialDrawAxes');
-preview=axes(fig,'Position',[.77 .60 .20 .30]);
-message=uicontrol(fig,'Style','text','Units','normalized','Position',[.755 .35 .23 .23], ...
+preview=axes(fig,'Position',[.77 .65 .20 .25],'Tag','wallRadialReferencePreview');
+message=uicontrol(fig,'Style','text','Units','normalized','Position',[.755 .39 .23 .23], ...
     'HorizontalAlignment','left','BackgroundColor',[.1 .1 .1],'ForegroundColor','w','FontSize',11);
 buttonLabels={'Redraw inner (restart frame)','Redraw outer','Skip frame','Stop and keep saved frames'};
 callbacks={@(~,~) redraw(1),@(~,~) redraw(2),@skip,@stop};
 buttons=gobjects(4,1);
 for b=1:4
     buttons(b)=uicontrol(fig,'Style','pushbutton','Units','normalized', ...
-        'Position',[.755 .29-(b-1)*.055 .23 .045],'String',buttonLabels{b},'Callback',callbacks{b});
+        'Position',[.755 .265-(b-1)*.055 .23 .045],'String',buttonLabels{b},'Callback',callbacks{b});
 end
+referenceButton=uicontrol(fig,'Style','togglebutton','Units','normalized', ...
+    'Position',[.755 .325 .23 .05],'String','Show previous reference','Value',0, ...
+    'Tag','wallRadialReferenceToggle','Callback',@toggleReference);
 uicontrol(fig,'Style','text','Units','normalized','Position',[.755 .01 .23 .06], ...
     'BackgroundColor',[.1 .1 .1],'ForegroundColor','w','String', ...
     'Source spacing assumes cm (unverified). 10 mm = 1 cm.');
+axis(preview,'off');
+previewObjects=gobjects(0); previewBuilt=false;
+notice='Previous reference hidden. Show it only when needed.';
 if isempty(previous)
-    axis(preview,'off'); text(preview,.05,.5,'No previous measured frame','Color','w');
-else
-    imagesc(preview,previous.preview_uint8,[0 255]); axis(preview,'image'); colormap(preview,gray);
-    daspect(preview,[1/spacing(1) 1/spacing(2) 1]);
-    wall.drawRadialOverlay(preview,previous,spacing);
-    title(preview,sprintf('Previous frame %d: %.2f mm / %.3f cm', ...
-        previous.frame,previous.mean_mm,previous.mean_mm/10),'Color','w');
+    notice='No previous measured frame';
+    set(referenceButton,'Enable','off','String','No previous reference');
 end
-live=[]; contourLines=gobjects(2,1); render();
+referenceNotice=uicontrol(fig,'Style','text','Units','normalized', ...
+    'Position',[.77 .73 .20 .10],'String',notice, ...
+    'BackgroundColor',[.1 .1 .1],'ForegroundColor','w','FontSize',11, ...
+    'Tag','wallRadialReferenceNotice');
+live=[]; contourLines=gobjects(2,1); referenceLines=gobjects(0); render();
 % Only our explicit completion/skip/stop changes this property. Unrelated
 % MATLAB UI resume events cannot end this frame or the selected range.
 waitfor(fig,'UserData','done');
@@ -40,11 +46,14 @@ dispose(fig); % Delete synchronously before the caller starts the next frame.
         cla(ax); imagesc(ax,img,limits); colormap(ax,gray); axis(ax,'image'); hold(ax,'on');
         daspect(ax,[1/spacing(1) 1/spacing(2) 1]); ax.XColor='w'; ax.YColor='w';
         xlim(ax,[.5 size(img,2)+.5]); ylim(ax,[.5 size(img,1)+.5]);
+        referenceLines=gobjects(0);
         if ~isempty(previous)
             for c=1:2
                 if c==1, p=previous.inner_pixel; else, p=previous.outer_pixel; end
                 p=[p;p(1,:)];
-                plot(ax,p(:,1),p(:,2),'--','Color',[.55 .55 .55],'HitTest','off');
+                referenceLines(c)=plot(ax,p(:,1),p(:,2),'--','Color',[.55 .55 .55], ...
+                    'HitTest','off','PickableParts','none','Visible','off', ...
+                    'Tag',sprintf('wallRadialReference%d',c));
             end
         end
         colors={[0 .9 1],[1 .55 .1]};
@@ -76,12 +85,42 @@ dispose(fig); % Delete synchronously before the caller starts the next frame.
             'Right-click or Backspace: undo the last point.'; ...
             'Inner contour: cyan. Outer contour: orange.'; ...
             'Yellow circle/center: fitted to the inner contour.'; ...
-            'Gray outlines: last measured frame; visual references only.'; ...
+            'Previous references start hidden. Use Show/Hide previous reference at any point.'; ...
             'Finishing the outer contour saves all eight measurements and opens the next frame.'};
         if ~isempty(state.fit)
             message.String=[message.String; {sprintf('Center: column %.1f, row %.1f | fitted radius %.2f mm', ...
                 state.fit.center_pixel,state.fit.radius_mm)}];
         end
+        updateReferenceVisibility();
+    end
+    function toggleReference(varargin)
+        if state.finished || isempty(previous), return; end
+        state=wall.radialInput(state,'toggle_reference',[],spacing);
+        % Never call render/cla here: preserve the image and in-progress lines,
+        % zoom, points, fitted center and drawing stage while toggling.
+        updateReferenceVisibility();
+    end
+    function updateReferenceVisibility()
+        if isempty(previous), return; end
+        if state.referenceVisible
+            if ~previewBuilt
+                % Create the reference preview only after an explicit request.
+                imagesc(preview,previous.preview_uint8,[0 255]); axis(preview,'image'); colormap(preview,gray);
+                daspect(preview,[1/spacing(1) 1/spacing(2) 1]);
+                wall.drawRadialOverlay(preview,previous,spacing);
+                title(preview,sprintf('Previous frame %d: %.2f mm / %.3f cm', ...
+                    previous.frame,previous.mean_mm,previous.mean_mm/10),'Color','w');
+                axis(preview,'off'); previewObjects=allchild(preview); previewBuilt=true;
+            end
+            visibility='on'; noticeVisibility='off'; labelText='Hide previous reference';
+        else
+            visibility='off'; noticeVisibility='on'; labelText='Show previous reference';
+        end
+        set(referenceLines(isgraphics(referenceLines)),'Visible',visibility);
+        set(previewObjects(isgraphics(previewObjects)),'Visible',visibility);
+        set(preview.Title,'Visible',visibility); % Hide the prior numeric result too.
+        set(referenceNotice,'Visible',noticeVisibility);
+        set(referenceButton,'Value',double(state.referenceVisible),'String',labelText);
     end
     function click(varargin)
         if state.finished || state.stage==0, return; end
@@ -102,10 +141,13 @@ dispose(fig); % Delete synchronously before the caller starts the next frame.
             m=state.measurement; status=state.status;
             if ~isempty(m)
                 m.frame=frame;
+                m.previous_reference_shown=state.referenceEverShown;
+                m.previous_reference_frame=nan;
+                if ~isempty(previous), m.previous_reference_frame=previous.frame; end
                 m.preview_uint8=uint8(255*max(0,min(1,(img-limits(1))/diff(limits))));
             end
             fig.WindowButtonDownFcn=''; fig.WindowButtonMotionFcn=''; fig.WindowKeyPressFcn='';
-            set(buttons,'Enable','off'); fig.UserData='done';
+            set(buttons,'Enable','off'); set(referenceButton,'Enable','off'); fig.UserData='done';
         elseif ismember(action,{'point','undo'})
             updateCurrentLine();
         else

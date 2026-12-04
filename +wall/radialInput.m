@@ -3,11 +3,17 @@ function state = radialInput(state,action,point,spacing)
 % Only finishing a VALID outer contour yields a measured frame automatically.
 if isempty(state)
     state=struct('points',{{zeros(0,2),zeros(0,2)}},'stage',1,'fit',[], ...
-        'finished',false,'status','not_measured','measurement',[],'message','');
+        'finished',false,'status','not_measured','measurement',[],'message','', ...
+        'referenceVisible',false,'referenceEverShown',false);
 end
 if state.finished, return; end
 switch action
     case 'start'
+        return;
+    case 'toggle_reference'
+        % Display-only action: keep vertices, fitted center, stage and errors.
+        state.referenceVisible=~state.referenceVisible;
+        state.referenceEverShown=state.referenceEverShown || state.referenceVisible;
         return;
     case {'point','finish'}
         if state.stage==0, return; end

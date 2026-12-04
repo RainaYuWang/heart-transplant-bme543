@@ -1,7 +1,8 @@
 # Separate time-axis and endpoint-redraw experiments
 
-These entry points are additions. `wall_radial.m`, `compare_wall_results.m`,
-all original `+wall` functions, and previous measurements remain unchanged.
+These entry points are additions; previous measurements remain unchanged.
+The shared drawing UI now hides previous references by default and offers
+a Show/Hide toggle. Both frame-axis and time-axis tracing use this behavior.
 Keep the new files, the `+walltime` folder, and the existing `+wall` folder
 together in the project. All interface text and exports are in English.
 
@@ -17,7 +18,8 @@ Choose **Use saved tracing** to select one existing `*_radial.mat` file
 (not a plan). This reuses all contours and measurements and adds a time axis;
 no redraw is needed. Alternatively, choose **New tracing** for the existing
 three-slice workflow, including an inclusive frame range, one site at a time,
-eight radial measurements, and faint previous-frame contours. Completing the
+eight radial measurements, and optional previous-frame references via the
+**Show previous reference** button (hidden by default). Completing the
 outer contour advances automatically. Each visited frame is checkpointed.
 Stop/Cancel retains saved data; this experimental entry point does not resume
 an interrupted tracing session. Saved partial data can still be plotted using

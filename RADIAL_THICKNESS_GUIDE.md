@@ -57,10 +57,14 @@ identical depth indices across studies do not imply identical anatomy.
    boundary, then double-click to finish. The code computes all eight wall
    segments, records their mean, saves a checkpoint, closes this frame window
    and opens the next frame **automatically**. There is no result confirmation.
-4. The next frame has faint gray outlines from the **last measured frame**.
-   These are positional references, not automatic tracking. The small right
-   panel displays that previous frame's fitted circle, measured segments and
-   mean, so its results remain visible while you draw the new frame.
+4. Each frame starts with the previous reference **hidden**, including both
+   gray outlines and the small previous-frame image/measurement panel.
+   Click **Show previous reference** only when you want that information.
+   Click **Hide previous reference** to hide it again. You can toggle midway
+   through either contour without losing points, changing stage, refitting,
+   changing zoom, or advancing the frame. The reference is the **last measured
+   frame**, not automatic tracking. Every new frame resets to hidden; the
+   button is disabled when no previous measured frame exists.
 
 Right-click or Backspace removes the last point of the contour being drawn.
 **Redraw inner** restarts both contours in the current frame. **Redraw outer**
@@ -77,6 +81,15 @@ redrawing or skipping. It never silently uses fewer than eight rays.
 The drawing controller waits for an explicit completed/skip/stop state using
 `waitfor`. It does not use the previous ROI confirmation or `uiwait/uiresume`
 mechanism. A late callback cannot erase an already completed frame.
+The MAT measurement records whether its previous reference was ever shown
+(`previous_reference_shown`) and the reference frame number. This records
+reference exposure, not a diagnosis or statistical test of bias.
+
+The portable `tests/run_reference_toggle_checks.m` verifies toggling during
+partially drawn inner and outer contours, undo after toggling, preserved fit
+and final thickness, and the hidden default for each new frame. It passed in
+GNU Octave together with the radial core checks. The desktop graphics checks
+in `tests/test_radial_render_ui.m` require MATLAB and were not run in the cloud.
 
 ## Exact distance definition
 
@@ -204,6 +217,6 @@ parsing. MATLAB itself is unavailable in the cloud; its table/file round-trip
 suite, mouse interactions and figure exports have not been executed there.
 
 Before a full measurement, try two or three real frames: finish both contours,
-verify automatic advancement and faint previous contours, stop and resume,
+verify automatic advancement and the Show/Hide reference toggle, stop and resume,
 then inspect the saved overlay and CSV. MATLAB-specific mouse interactions
 and export behavior still require local MATLAB verification.
