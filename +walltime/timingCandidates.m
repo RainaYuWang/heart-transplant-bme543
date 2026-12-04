@@ -13,8 +13,12 @@ for k=1:numel(fields)
         notes{end+1}=sprintf('%s: %s',fields{k},description);
     end
 end
-if ~isfield(info,'NumberOfFrames') || ~isequal(numericValue(info.NumberOfFrames),double(count))
-    notes{end+1}='NumberOfFrames does not match NumVolumes; metadata timing will not be offered.';
+if ~isfield(info,'NumberOfFrames')
+    notes{end+1}='NumberOfFrames is missing from parsed metadata; the volume mapping cannot be checked.';
+    return;
+end
+if ~isequal(numericValue(info.NumberOfFrames),double(count))
+    notes{end+1}=sprintf('NumberOfFrames does not match NumVolumes (%d); metadata timing will not be offered.',count);
     return;
 end
 if isfield(info,'FrameTimeVector')

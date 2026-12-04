@@ -51,6 +51,16 @@ in the Command Window and are retained with the timing record.
   Variable intervals are supported. Record where that timing came from.
 - If the timing is unknown, cancel. No artificial time axis is created.
 
+If `dicominfo` reports corrupt lengths or duplicate fields, its returned
+metadata is not used as a timing source. Missing fields after a failed or
+warning-producing parse do not establish that the source file lacks timing.
+Run `diagnose_dicom_timing`, select the original DICOM, and save the small TXT
+report. This standalone diagnostic does not call `dicominfo`: it runs bounded
+standard and legacy Sonos header scans and stops at the PixelData tag. It
+exports only recognized numeric timing/geometry values and tag layout, not
+image pixels or patient identifiers. Unsupported sequences/layouts are
+reported explicitly. Its findings still require volume-mapping verification.
+
 Time zero is the first selected frame. For example, frames 2 through 20 with
 a verified 40 ms volume interval span 0 to 0.72 s. Selecting 19 frames gives
 18 intervals. Time zero does not automatically mean ED; actual seconds do not

@@ -13,12 +13,23 @@ if isempty(source) || ~isfile(source)
 end
 readNote='No DICOM metadata was read.';
 if ~isempty(metadataPath) && isfile(metadataPath)
+    [previousWarning,previousWarningId]=lastwarn;
+    warningCleanup=onCleanup(@() lastwarn(previousWarning,previousWarningId));
     try
+        lastwarn('');
         info=dicominfo(metadataPath);
-        readNote=['Metadata read from: ' metadataPath];
+        [metadataWarning,metadataWarningId]=lastwarn;
+        if isempty(metadataWarning)
+            readNote=['Metadata read without warnings from: ' metadataPath];
+        else
+            info=struct();
+            readNote=sprintf(['dicominfo reported a warning (%s). Its metadata will not be used as a timing source. ' ...
+                'Run diagnose_dicom_timing to inspect the raw header.'],metadataWarningId);
+        end
     catch err
         readNote=['DICOM metadata could not be read: ' err.message];
     end
+    clear warningCleanup;
 end
 [candidates,notes]=walltime.timingCandidates(info,count);
 notes=[{readNote};notes(:)];
