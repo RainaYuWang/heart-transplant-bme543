@@ -10,7 +10,7 @@ if nargin<1 || isempty(filename)
     if isequal(name,0), return; end
     filename=fullfile(folder,name);
 end
-report=struct('ReportVersion',1,'Format','Header-only DICOM timing inspection', ...
+report=struct('ReportVersion',2,'Format','Header-only DICOM timing inspection', ...
     'StandardExplicitLE',scan(filename,false),'LegacySonos',scan(filename,true), ...
     'Notes',{{'No dicominfo call and no pixel payload reading.', ...
     'A scan that does not reach PixelData cannot establish that a field is absent.', ...
@@ -18,11 +18,12 @@ report=struct('ReportVersion',1,'Format','Header-only DICOM timing inspection', 
     'FrameTime and FrameTimeVector are in milliseconds when standard tag semantics apply.', ...
     'CineRate, RecommendedDisplayFrameRate, HeartRate and ActualFrameDuration do not establish a volume interval.', ...
     'All repeated recognized values are retained, not silently overwritten.', ...
+    'Invalid numeric values are recorded and skipped by their declared length; they are never used as timing.', ...
     'LegacySonos follows the supplied readDicom3D OB handling; it is not a general DICOM parser.'}});
 displayScan('Standard explicit little endian',report.StandardExplicitLE);
 displayScan('Legacy Sonos reader-compatible layout',report.LegacySonos);
 if nargin<2
-    [name,folder]=uiputfile('*.txt','Save the timing report','dicom_timing_report.txt');
+    [name,folder]=uiputfile('*.txt','Save the timing report','dicom_timing_report_v2.txt');
     if isequal(name,0), return; end
     outputFile=fullfile(folder,name);
 end
@@ -35,7 +36,7 @@ end
 
 function out=scan(filename,legacy)
 out=struct('Status','not_read','ReachedPixelData',false,'Fields',struct(), ...
-    'TagLayout',{{}},'SequenceValuesSkipped',false);
+    'TagLayout',{{}},'SequenceValuesSkipped',false,'InvalidNumericValues',{{}});
 fid=fopen(filename,'rb','ieee-le');
 assert(fid>=0,'walltime:Report','Cannot open the selected DICOM.');
 cleanup=onCleanup(@() fclose(fid));
@@ -98,10 +99,19 @@ for k=1:2000
             parts=strsplit(raw,'\'); value=str2double(parts);
         end
         if isempty(value) || any(~isfinite(value))
-            out.Status='invalid_recognized_numeric_value'; return;
+            % A valid declared field length still gives the next tag position.
+            % Preserve bounded raw bytes ONLY for recognized numeric fields,
+            % then continue to find frame counts and later timing fields.
+            fseek(fid,valueStart,'bof'); bytes=fread(fid,min(len,64),'*uint8').';
+            printable=char(bytes); printable(bytes<32 | bytes>126)='.';
+            issue=struct('Field',name,'Tag',tag,'VR',vr,'DeclaredLength',len, ...
+                'ValueOffset',valueStart,'RawHex',strtrim(sprintf('%02X ',bytes)), ...
+                'PrintableASCII',printable,'RawValueTruncated',len>64);
+            out.InvalidNumericValues{end+1}=issue;
+        else
+            if ~isfield(out.Fields,name), out.Fields.(name)={}; end
+            out.Fields.(name){end+1}=value;
         end
-        if ~isfield(out.Fields,name), out.Fields.(name)={}; end
-        out.Fields.(name){end+1}=value;
     end
     if strcmp(vr,'SQ'), out.SequenceValuesSkipped=true; end
     if fseek(fid,next,'bof')~=0, out.Status='seek_failed'; return; end
@@ -120,6 +130,11 @@ for k=1:numel(names)
         else, text=mat2str(v); end
         fprintf('%s [%d]: %s\n',names{k},j,text);
     end
+end
+for k=1:numel(s.InvalidNumericValues)
+    issue=s.InvalidNumericValues{k};
+    fprintf('INVALID %s: text="%s"; hex=%s; skipped, not used as timing.\n', ...
+        issue.Field,issue.PrintableASCII,issue.RawHex);
 end
 fprintf('Sequences skipped: %d\n',s.SequenceValuesSkipped);
 end

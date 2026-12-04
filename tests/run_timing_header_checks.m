@@ -14,10 +14,20 @@ assert(r.LegacySonos.ReachedPixelData && r.LegacySonos.Fields.NumberOfFrames{1}=
 assert(~r.StandardExplicitLE.ReachedPixelData);
 broken=fullfile(folder,'broken.dcm'); writeFixture(broken,false,true);
 r=diagnose_dicom_timing(broken,''); assert(~r.StandardExplicitLE.ReachedPixelData);
-fprintf('PASS: standard and legacy headers, duplicate numeric fields, pixel stop, private-value exclusion and corrupt lengths.\n');
+invalid=fullfile(folder,'invalid_numeric.dcm'); writeFixture(invalid,true,false,true);
+r=diagnose_dicom_timing(invalid,'');
+assert(r.ReportVersion==2 && r.LegacySonos.ReachedPixelData);
+assert(r.LegacySonos.Fields.NumberOfFrames{1}==3);
+assert(numel(r.LegacySonos.InvalidNumericValues)==1);
+issue=r.LegacySonos.InvalidNumericValues{1};
+assert(strcmp(issue.Field,'FrameTime') && strcmp(issue.PrintableASCII,'1.#INF0000'));
+assert(isequal(r.LegacySonos.Fields.FrameTime,{40,41}));
+assert(isempty(strfind(jsonencode(r),'PRIVATE NAME')));
+fprintf('PASS: standard/legacy headers, invalid numeric field recovery, duplicates, pixel stop, privacy and corrupt lengths.\n');
 end
 
-function writeFixture(path,legacy,broken)
+function writeFixture(path,legacy,broken,invalidNumber)
+if nargin<4, invalidNumber=false; end
 fid=fopen(path,'wb','ieee-le'); cleanup=onCleanup(@() fclose(fid));
 fwrite(fid,zeros(1,128),'uint8'); fwrite(fid,'DICM','char');
 if legacy
@@ -26,6 +36,7 @@ if legacy
     fwrite(fid,[0 1 2 3 4 5 6 7],'uint8');
 end
 tag(fid,[16 16],'PN','PRIVATE NAME');
+if invalidNumber, tag(fid,[24 hex2dec('1063')],'DS','1.#INF0000'); end
 tag(fid,[40 8],'IS','3 ');
 tag(fid,[24 hex2dec('1063')],'DS','40');
 tag(fid,[24 hex2dec('1063')],'DS','41');
