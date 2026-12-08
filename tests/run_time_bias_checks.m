@@ -11,19 +11,6 @@ mustFail(@() walltime.timeAxis([0;nan;2],3,'test'),'walltime:Time');
 mustFail(@() walltime.timeAxis([0;2;1],3,'test'),'walltime:Time');
 mustFail(@() walltime.timeAxis([0;1],3,'test'),'walltime:Time');
 mustFail(@() walltime.timeAxis([0;1],2,''),'walltime:Time');
-[c,~]=walltime.timingCandidates(struct('NumberOfFrames','4','FrameTime','40', ...
-    'FrameTimeVector','0\30\50\20'),4);
-assert(numel(c)==2 && max(abs(c(1).time_s-[0;.03;.08;.10]))<1e-12);
-assert(max(abs(c(2).time_s-[0;.04;.08;.12]))<1e-12);
-[c,~]=walltime.timingCandidates(struct('NumberOfFrames',100,'FrameTime',40),4);
-assert(isempty(c));
-[c,~]=walltime.timingCandidates(struct('NumberOfFrames',4,'ActualFrameDuration',40,'CineRate',25),4);
-assert(isempty(c));
-[c,~]=walltime.timingCandidates(struct('NumberOfFrames',4,'FrameTimeVector',[20;30;40;50]),4);
-assert(isempty(c));
-[c,~]=walltime.timingCandidates(struct('NumberOfFrames',4,'FrameTimeVector',[0;30;0;50]),4);
-assert(isempty(c));
-
 original=fixture(); unchanged=original; seen=[]; snapshots={}; mode='normal';
 a=walltime.endpointSession(original,@draw,@checkpoint);
 assert(isequal(seen,[7 5]) && numel(snapshots)==3 && a.complete);
@@ -40,7 +27,7 @@ mode='stop'; seen=[]; snapshots={}; a=walltime.endpointSession(original,@draw,@c
 assert(isequal(seen,7) && numel(snapshots)==1 && ~a.complete);
 original.status{3}='skipped';
 mustFail(@() walltime.endpointSession(original,@draw,@checkpoint),'walltime:Endpoints');
-fprintf('PASS: physical time, variable intervals, metadata safeguards, last-first order, hidden references, gaps, stopping and bias arithmetic.\n');
+fprintf('PASS: physical time, variable intervals, last-first order, hidden references, gaps, stopping and bias arithmetic.\n');
 
     function [m,status]=draw(img,spacing,frame,range,previous,label,limits)
         assert(isempty(previous) && isequal(limits,[0 255]) && isequal(range,[5 7]));

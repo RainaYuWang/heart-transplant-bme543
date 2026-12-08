@@ -1,126 +1,68 @@
-# heart-transplant-bme543
+# Heart-transplant wall-thickness project
 
-## Compare the available RESULT.zip measurements
+Final workflow: manually trace inner/outer myocardial contours on a fixed short-axis data slice, measure eight physical radial distances per frame, and compare the saved curves. This is an exploratory research measurement, not validated automated segmentation or a diagnostic tool.
 
-Run `report = compare_wall_results` and select `RESULT.zip`, or pass an
-extracted folder path. This standalone file reads the CSVs without requiring
-`+wall` or DICOM. It compares Mid at 11/15/21 months and Mid versus Basal at
-11 months, excludes one-frame results from cycle curves, and exports two
-comparison plots plus summary/inventory CSVs. See the
-[standalone comparison guide](RESULT_COMPARISON_GUIDE.md).
+## Start here
 
-## Three-level, eight-ray wall thickness
+Download/extract the entire project and set its **root folder** as MATLAB's Current Folder. Keep `+wall` and `+walltime` beside the entry points. Use MATLAB R2022a or newer with an interactive desktop; initial DICOM resampling needs Image Processing Toolbox (`imresize3`). Existing-result comparisons do not need DICOM or that toolbox.
 
-Run `results = wall_radial` (or `wall_radial(heart1)`) for one postoperative
-study. Select Apical/Mid/Basal slices in the short-axis data view and choose
-one frame range. Measure one location at a time: click inner-contour points
-and double-click to finish, then do the same for the outer contour. Finishing
-the outer contour automatically computes and saves eight radial measurements
-and advances to the next frame, with faint previous contours for reference.
-There is no Accept button. Each location produces a mean-thickness curve.
+Do **not** use `addpath(genpath(projectFolder))`: it would also load the historical archive and can select duplicate functions. The root alone is sufficient; add `tests` separately only when testing.
 
-Save the three locations for each of three studies in one folder, then run
-`compare_wall_radial` for within-study and across-study comparison plots.
-Run `demo_wall_radial` to generate nine explicitly synthetic results and
-preview the comparison figures without DICOM. See the
-[eight-ray guide](RADIAL_THICKNESS_GUIDE.md) for drawing, resuming, naming,
-the exact distance definition, unit assumptions and validation limits.
-The viewer also provides **Wall thickness (8 rays)**. All workflows require
-the entire `+wall` folder; download/extract the full repository.
+| Task | MATLAB command | Input |
+|---|---|---|
+| Measure wall thickness | `results = wall_radial;` | One DICOM, slice selection and frame interval |
+| Redraw one suspected outlier | `[reviewed, folder] = wall_retrace_frame;` | One saved `*_radial.mat`; choose one original frame number |
+| Check endpoint repeatability | `audit = wall_endpoint_bias;` | One saved result; redraw last frame, then first |
+| Final time-axis comparison | `report = compare_wall_results_time;` | RESULT folder with CSVs, then supplied XLSX |
+| Frame/selected-interval comparison | `report = compare_wall_results;` | RESULT folder with CSVs; no timing needed |
+| General MAT-based site/study comparison | `comparison = compare_wall_radial;` | Folder with selected `*_radial.mat` files; supports incomplete collections and named reference datasets |
 
-## Contour-based regional mean wall thickness
+Use one chosen version per study/site when comparing. Single-frame review saves a separate version; it never silently substitutes that version in an old comparison. Choose the latest reviewed MAT when reviewing another frame. No ZIP input is required.
 
-Run `result = wall_contours` to select a DICOM, or
-`result = wall_contours(heart1)` with loaded data. The viewer also provides
-**Wall thickness (contours)**. Select an inclusive frame range and a fixed
-plane, then draw the inner and outer myocardial contours on each frame.
-Faint outlines show the last accepted frame; optionally copy and edit them.
-Uniform physical arc-length samples on the inner contour are measured to
-the closest outer contour segments. Choose a whole-ring mean or a fixed
-angular region; the result plots its mean thickness per frame.
-Run `demo_wall_contours` for a synthetic preview. See the
-[contour workflow guide](CONTOUR_THICKNESS_GUIDE.md) for usage, the exact
-distance definition, exports and limitations. This is manual 2D analysis;
-the former automatic 3D workflow has not been restored.
+## Final measurement definition
 
-## Six-site local wall thickness
+For each frame, draw the endocardial contour, then the epicardial contour. Double-click to finish each. Completing the outer contour automatically saves the eight-ray mean and advances. Previous-frame reference contours start **hidden**; Show/Hide can be used without discarding an in-progress contour. Skip produces a gap.
 
-Run `wall_thickness` to select one DICOM, or `wall_thickness(heart1)` with
-already loaded data. The viewer also has a **Wall thickness (6 sites)** button.
-On one long-axis slice, draw six lines: screen left upper/middle/lower and
-screen right upper/middle/lower. Each site is tracked independently and reviewed together in one maximized window.
-Drag boundary endpoints and accept all six sites once per frame.
-The result shows six color-matched curves; missing measurements stay missing.
-No volume measurement or ED/ES linkage is required or used. The 3D workflow
-has been removed. Download the whole repository, including `+wall`.
-Run `demo_wall_thickness` to preview the actual MATLAB result layout with
-synthetic data, without DICOM. See [User guide](WALL_THICKNESS_GUIDE.md).
-This project assumes original X/Y/Z spacing is in cm, as requested by the user.
-The wall workflow converts spacing to mm once and labels the assumption in
-results. The DICOM unit tags did not verify this convention.
-Run `diagnose_dicom_units` only if further metadata investigation is needed.
-Real-image accuracy, unit calibration and MATLAB GUI behavior still require local validation.
+A circle is fitted to uniformly spaced physical arc-length samples of the inner contour to obtain a center. Eight rays, separated by 45 degrees in physical coordinates, intersect the **drawn** inner and outer polygons. Their eight positive intersection distances are averaged. The fitted circles do not replace the boundaries. These are radial distances, not shortest distances or local wall-normal thickness.
 
-## MATLAB workflow
+Select corresponding anatomical levels separately for each acquisition. The short-axis data view is a fixed-depth plane, not an automatically reconstructed anatomical plane. A selected interval is not assumed to contain a complete cardiac cycle.
 
-Use MATLAB R2022a or newer with Image Processing Toolbox (`imresize3`)
-and an interactive display. Put the study files
-`p045_2a.dcm`, `p045a.dcm`, and `p045_3a.dcm` beside `ht_exploration.m`.
-The supplied `resampleDicom.m` is included. It reads each study with
-`readDicom3D` and uses `imresize3` to resample each frame to isotropic
-spacing equal to the smallest original voxel spacing.
+## Interpretation carried into the report
 
-The script calls `resampleDicom(filename)` for each study. Its single output
-must be a struct with `data` arranged as `[width height depth NumVolumes]`,
-the corresponding dimension fields, and `widthspan`, `heightspan`, and
-`depthspan` in **centimetres**, updated consistently after resampling.
-The included resampler returns this struct and updates dimensions and spans.
-Units are inherited from the DICOM reader; confirm they are centimetres for
-your study. Run `ht_exploration` from MATLAB.
+- **Spatial units:** source spacing is assumed to be cm and converted to mm once. DICOM metadata did not verify that assumption. Resampling does not establish units.
+- **Time:** workbook Frame Rate is interpreted as successive volume frames per second: 11 months = 29, 15 months = 21, 21 months = 34. The volume-clock interpretation remains to be independently confirmed. The supplied p002/NHP002 rate is blank.
+- **Duration:** `(last frame - first frame) / rate` gives the observed span, not a verified cardiac-cycle duration. A 16-frame interval contains 15 inter-frame intervals. Do not infer heart rate without confirmed cycle coverage.
+- **Repeatability:** original/redrawn measurements compare the same image. Endpoint differences suggest tracing variability and possible drift; they do not by themselves prove a drawing-order effect or anatomical overestimation.
+- **Scope:** the postoperative acquisitions represent follow-up of one case, not three independent patients. One normal reference does not define a normal range. No diagnostic or recovery claim follows from thickness alone.
 
-Browse the frames to identify one cardiac cycle and choose a long-axis slice.
-Click **Measure cycle range**, enter the first and last frame (inclusive),
-and measure every frame in that range. The application does not detect the
-cycle automatically. For each frame, click the two annulus hinge points,
-the apex, and the endpoints of two perpendicular cavity diameters on the
-displayed cross-section. Accept or redo each measurement.
+## Documentation
 
-Starting with the second frame in a cycle measurement, gray dashed lines and
-open circles show the previous accepted frame's annulus points, apex, and
-short-axis diameter endpoints. Current measurements remain colored. The label
-identifies the reference frame; short-axis views also show both depth indices
-and flag different depths, since these are positional guides rather than
-tracked anatomy. Click all points anew for the current frame. Only **Yes**
-advances the reference; **No** keeps the previous accepted frame as the guide.
-Each new measurement run starts without reference points, including standalone
-current-frame measurements.
+- [Measurement and drawing guide](docs/RADIAL_THICKNESS_GUIDE.md)
+- [Single-frame review](docs/SINGLE_FRAME_REVIEW_GUIDE.md)
+- [Endpoint repeatability](docs/ENDPOINT_REVIEW_GUIDE.md)
+- [Workbook time plots](docs/WORKBOOK_TIME_PLOTS_GUIDE.md)
+- [CSV frame/percentage comparisons](docs/RESULT_COMPARISON_GUIDE.md)
+- [Final-report literature review](report/LITERATURE_REVIEW.md)
+- [Report outline](report/REPORT_OUTLINE.md)
+- [Repository organization](docs/REPOSITORY_LAYOUT.md)
 
-**Measure current LV volume** measures just the frame currently displayed;
-it does not compute EF. Both modes show a per-frame LV volume table and
-curve. Use **Save CSV** in the results window to save dataset, slice, frame,
-LV volume in mL, and annulus diameter in cm. Each run replaces the viewer's
-previous results for that dataset; existing result windows keep their own
-tables, which can still be exported.
+## Historical code
 
-LV volume is an ellipsoid estimate, `pi/6 * longDiameter * shortDiameter1 *
-shortDiameter2`, not a segmented voxel volume. The existing cross-section is
-a fixed data-depth slice near the long-axis midpoint; it is not an oblique
-plane reconstructed perpendicular to the measured long axis. EF is computed
-from the maximum and minimum volumes only after all frames in the selected
-cycle range have been accepted. Cancelling partway retains accepted volumes
-but does not report cycle EF; cancelling before accepting any measurements
-preserves the previous results.
+`code that we try before/` contains the complete pre-cleanup snapshot, including older LV-volume/EF, six-line, nearest-contour, diagnostic and demo code. It has its own dependencies so an old workflow can be inspected in an isolated MATLAB session. Its old README describes historical behavior, not this final workflow. Read its [archive notice](<code that we try before/ARCHIVE_NOTICE.md>) before using it.
+
+No study DICOMs, workbook, source measurements or patient-specific result figures are committed as part of this cleanup.
 
 ## Validation
 
-The cloud environment has no MATLAB installation or study data. Interactive
-execution and resampling integration therefore require validation in MATLAB
-with the supplied resampler and real study files. Check a valid cycle range,
-invalid/noninteger/out-of-bounds ranges, redo and cancellation, a single-frame
-measurement, dataset switching, and CSV export. Confirm resampled physical
-spans and voxel spacing before interpreting the volume measurements.
-For reference overlays, measure two consecutive frames and check both views;
-redo the second frame to confirm the first frame remains the reference. Accept
-the second frame and check that the third now references it. Check the depth
-label when short-axis depth changes, and verify that a new range or another
-dataset starts without old reference points.
+From the project root:
+
+```matlab
+addpath('tests')
+run_radial_core_checks
+run_reference_toggle_checks
+run_single_frame_review_checks
+run_time_bias_checks
+run_qlab_time_checks
+```
+
+`tests/test_*.m` additionally cover MATLAB-specific table/MAT and desktop behavior; the standalone CSV comparison test is `test_compare_wall_results`. Portable checks can run in Octave. MATLAB desktop interaction and native exports have not been exercised in the cloud. These software checks do not establish clinical accuracy or correct source calibration.

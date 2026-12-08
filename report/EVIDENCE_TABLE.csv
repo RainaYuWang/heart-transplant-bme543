@@ -1,0 +1,9 @@
+Reference,Key,DOI,AccessedEvidence,UsefulFinding,TransferLimit,Source
+1,Bogaert2001,10.1152/ajpheart.2001.280.2.H610,Abstract,Regional nonuniformity in 87 healthy adults; wall thickening alone does not describe regional pump contribution,Different modality and definition; not our normal range,https://pubmed.ncbi.nlm.nih.gov/11158958/
+2,Lang2015,10.1016/j.echo.2014.10.003,Abstract/metadata,Standardized chamber quantification framework,Do not quote detailed thresholds before reading full recommendations,https://pubmed.ncbi.nlm.nih.gov/25559473/
+3,Kawel2012,10.1161/CIRCIMAGING.112.973560,Full text,Manual inner/outer contours; local-thickness averaging; plane and sex differences; exclusion of unclear regions,CMR centerline method at ED differs from our ultrasound radial mean,https://pmc.ncbi.nlm.nih.gov/articles/PMC3412148/
+4,Cerqueira2002,10.1161/hc0402.102975,Metadata,Standardized myocardial nomenclature reference,Our image rays are not registered AHA segments,https://pubmed.ncbi.nlm.nih.gov/11815441/
+5,Masarone2021,10.3390/diagnostics11122338,Full text,Early graft edema/thickening; later confounders; low specificity of conventional wall-thickness findings for rejection,Does not predict monotonic 11-to-21-month recovery or validate our measurements,https://www.mdpi.com/2075-4418/11/12/2338
+6,Velleca2023,10.1016/j.healun.2022.10.015,Metadata,Updated transplant-care guideline to read next,No detailed recommendations extracted,https://pubmed.ncbi.nlm.nih.gov/37080658/
+7,BlandAltman1986,10.1016/S0140-6736(86)90837-8,Abstract,Agreement is not correlation; paired differences and repeatability,Our few endpoint observations do not establish population limits of agreement,https://pubmed.ncbi.nlm.nih.gov/2868172/
+8,Vieira2011,10.1590/S1678-77572011000500009,Full text,Double readings; randomized order; graphical differences and repeatability,Methodological analogy from another clinical field,https://pmc.ncbi.nlm.nih.gov/articles/PMC3984195/

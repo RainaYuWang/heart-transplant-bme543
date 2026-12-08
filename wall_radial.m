@@ -3,7 +3,7 @@ function results = wall_radial(ds)
 % results = wall_radial          Select one DICOM (one postoperative study)
 % results = wall_radial(heart1)  Use a loaded dataset without resampling again
 % Run once per study; save all nine site results into the same folder.
-% Then run compare_wall_radial. See RADIAL_THICKNESS_GUIDE.md.
+% Then run compare_wall_radial. See docs/RADIAL_THICKNESS_GUIDE.md.
 results=cell(1,3); source='';
 if nargin==0
     [file,folder]=uigetfile('*.dcm','Select ONE postoperative study');
