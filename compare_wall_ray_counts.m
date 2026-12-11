@@ -20,12 +20,15 @@ for k=1:numel(records)
     for c=1:3
         row=base; row.RayCount=counts(c);
         row=wallreport.addStats(row,wallreport.curveStats(r.frames,a.means_mm(:,c)));
-        row.SourceFile=r.file; methodRows(end+1)=row;
+        row.SourceFile=r.file;
+        % MATLAB requires the first row to establish the struct's fields.
+        if isempty(methodRows), methodRows=row; else, methodRows(end+1)=row; end
     end
     for c=1:size(pairs,1)
         i=pairs(c,1); j=pairs(c,2); row=base; row.RaysA=counts(i); row.RaysB=counts(j);
         row=wallreport.addStats(row,wallreport.pairStats(r.frames,a.means_mm(:,i),a.means_mm(:,j)));
-        row.SourceFile=r.file; pairRows(end+1)=row;
+        row.SourceFile=r.file;
+        if isempty(pairRows), pairRows=row; else, pairRows(end+1)=row; end
     end
     for f=1:numel(r.frames)
         row=base; row.Frame=r.frames(f); row.SelectedInterval_percent=100*(f-1)/(numel(r.frames)-1);
@@ -33,12 +36,13 @@ for k=1:numel(records)
         row.SourceStatus=r.status{f}; row.Original8_mm=r.values(f);
         row.Mean8_mm=a.means_mm(f,1); row.Mean16_mm=a.means_mm(f,2); row.Mean32_mm=a.means_mm(f,3);
         row.Recalculated8MinusOriginal8_mm=a.difference_from_original8_mm(f);
-        row.Note=a.frame_notes{f}; row.SourceFile=r.file; frameRows(end+1)=row;
+        row.Note=a.frame_notes{f}; row.SourceFile=r.file;
+        if isempty(frameRows), frameRows=row; else, frameRows(end+1)=row; end
         for angle=1:32
             rr=base; rr.Frame=r.frames(f); rr.Angle_deg=a.angles_deg(angle);
             rr.Thickness_mm=a.ray_values_mm(f,angle); rr.Note=a.ray_notes{f,angle};
             if isempty(rr.Note) && ~isfinite(rr.Thickness_mm), rr.Note=a.frame_notes{f}; end
-            rayRows(end+1)=rr;
+            if isempty(rayRows), rayRows=rr; else, rayRows(end+1)=rr; end
         end
     end
     fprintf('%s / %s: valid frames 8=%d, 16=%d, 32=%d (of %d)\n', ...

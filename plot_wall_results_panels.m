@@ -18,11 +18,13 @@ for k=1:numel(records)
     row=base; row.FirstFrame=r.frames(1); row.LastFrame=r.frames(end);
     row=wallreport.addStats(row,wallreport.curveStats(r.frames,r.values));
     row.OriginalMonthsPostop=r.months; row.Calibration=r.unit; row.SourceFile=r.file;
-    summary(end+1)=row;
+    % Establish fields from the first row before indexed struct assignment.
+    if isempty(summary), summary=row; else, summary(end+1)=row; end
     for j=1:numel(r.frames)
         row=base; row.Frame=r.frames(j); row.SelectedInterval_percent=100*(j-1)/(numel(r.frames)-1);
         row.Time_s=nan; if ~isempty(r.time_s), row.Time_s=r.time_s(j); end
-        row.MeanThickness_mm=r.values(j); row.SourceStatus=r.status{j}; frames(end+1)=row;
+        row.MeanThickness_mm=r.values(j); row.SourceStatus=r.status{j};
+        if isempty(frames), frames=row; else, frames(end+1)=row; end
     end
 end
 wallreport.writeCSV(fullfile(folder,'summary_metrics.csv'),summary);
