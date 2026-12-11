@@ -13,12 +13,15 @@ Do **not** use `addpath(genpath(projectFolder))`: it would also load the histori
 | Preview frames and mark a range | `[selection, heart] = preview_heart;` | Any single DICOM; view before measuring |
 | Measure wall thickness | `results = wall_radial;` | One DICOM, slice selection and frame interval |
 | Redraw one suspected outlier | `[reviewed, folder] = wall_retrace_frame;` | One saved `*_radial.mat`; choose one original frame number |
+| Shorten a saved interval without redrawing | `[result, folder] = wall_trim_frames;` | One saved `*_radial.mat`; enter first/last original frame numbers |
 | Check endpoint repeatability | `audit = wall_endpoint_bias;` | One saved result; redraw last frame, then first |
 | Final time-axis comparison | `report = compare_wall_results_time;` | RESULT folder with CSVs, then supplied XLSX |
 | Frame/selected-interval comparison | `report = compare_wall_results;` | RESULT folder with CSVs; no timing needed |
 | General MAT-based site/study comparison | `comparison = compare_wall_radial;` | Folder with selected `*_radial.mat` files; supports incomplete collections and named reference datasets |
 
 Use one chosen version per study/site when comparing. Single-frame review saves a separate version; it never silently substitutes that version in an old comparison. Choose the latest reviewed MAT when reviewing another frame. No ZIP input is required.
+
+`wall_trim_frames` is also usable as a standalone file. It preserves retained contours, previews, ray distances and thicknesses, and saves MAT/CSV/FIG/PNG in a new folder. Original frame numbers and acquisition dimensions remain unchanged; selected-interval percentages and any saved elapsed times start at the new first frame. If the first frame changes, its ED/ES label becomes `unknown`. Old endpoint audits still refer to their original endpoints; a shortened interval needs its own endpoint audit. Do not mix the original and shortened copies in the comparison input folder.
 
 For frame-range selection, preview first, mark FIRST/LAST, then run `wall_radial(heart)` to reuse the loaded dataset. Enter `selection.frame_range` when asked for the measurement range. See [preview instructions](docs/PREVIEW_GUIDE.md).
 
