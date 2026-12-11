@@ -10,6 +10,7 @@ Do **not** use `addpath(genpath(projectFolder))`: it would also load the histori
 
 | Task | MATLAB command | Input |
 |---|---|---|
+| Preview frames and mark a range | `[selection, heart] = preview_heart;` | Any single DICOM; view before measuring |
 | Measure wall thickness | `results = wall_radial;` | One DICOM, slice selection and frame interval |
 | Redraw one suspected outlier | `[reviewed, folder] = wall_retrace_frame;` | One saved `*_radial.mat`; choose one original frame number |
 | Check endpoint repeatability | `audit = wall_endpoint_bias;` | One saved result; redraw last frame, then first |
@@ -18,6 +19,8 @@ Do **not** use `addpath(genpath(projectFolder))`: it would also load the histori
 | General MAT-based site/study comparison | `comparison = compare_wall_radial;` | Folder with selected `*_radial.mat` files; supports incomplete collections and named reference datasets |
 
 Use one chosen version per study/site when comparing. Single-frame review saves a separate version; it never silently substitutes that version in an old comparison. Choose the latest reviewed MAT when reviewing another frame. No ZIP input is required.
+
+For frame-range selection, preview first, mark FIRST/LAST, then run `wall_radial(heart)` to reuse the loaded dataset. Enter `selection.frame_range` when asked for the measurement range. See [preview instructions](docs/PREVIEW_GUIDE.md).
 
 ## Final measurement definition
 

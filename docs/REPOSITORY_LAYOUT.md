@@ -1,7 +1,8 @@
 # Final repository organization
 
-The root exposes six user-facing measurement/review/comparison functions, plus the required DICOM reader and resampler. Names are unchanged so existing MATLAB commands and result schemas remain compatible.
+The root exposes seven user-facing measurement/review/comparison functions, plus the required DICOM reader and resampler. Names are unchanged so existing MATLAB commands and result schemas remain compatible.
 
+- `preview_heart.m`: browse any DICOM with synchronized frame/slice controls and mark an interval.
 - `wall_radial.m`: final manual inner/outer contours and eight-ray mean.
 - `wall_retrace_frame.m`: independent replacement of exactly one measured frame, with history.
 - `wall_endpoint_bias.m`: last-first repeatability audit without modifying the source result.
