@@ -5,7 +5,7 @@ function [result, folder] = wall_trim_frames(sourceFile, frameRange, outputParen
 % Example: wall_trim_frames('hc040_mid_radial.mat', [2 20])
 % This file is standalone. No DICOM, toolbox, or +wall folder is required.
 result=[]; folder='';
-if nargin<1 || isempty(sourceFile)
+if nargin<1 || isempty(sourceFile) || ~isfile(sourceFile)
     [name,parent]=uigetfile('*.mat','Select the saved radial result MAT (not the plan)');
     if isequal(name,0), return; end
     sourceFile=fullfile(parent,name);
