@@ -14,6 +14,8 @@ Do **not** use `addpath(genpath(projectFolder))`: it would also load the histori
 | Measure wall thickness | `results = wall_radial;` | One DICOM, slice selection and frame interval |
 | Redraw one suspected outlier | `[reviewed, folder] = wall_retrace_frame;` | One saved `*_radial.mat`; choose one original frame number |
 | Shorten a saved interval without redrawing | `[result, folder] = wall_trim_frames;` | One saved `*_radial.mat`; enter first/last original frame numbers |
+| Compare 8/16/32 rays on saved contours | `report = compare_wall_ray_counts;` | Folder of final radial result MATs; no new tracing |
+| Separate result panels and simple statistics | `report = plot_wall_results_panels;` | Folder of final radial MAT/CSV files; original eight-ray values |
 | Check endpoint repeatability | `audit = wall_endpoint_bias;` | One saved result; redraw last frame, then first |
 | Final time-axis comparison | `report = compare_wall_results_time;` | RESULT folder with CSVs, then supplied XLSX |
 | Frame/selected-interval comparison | `report = compare_wall_results;` | RESULT folder with CSVs; no timing needed |
@@ -44,6 +46,7 @@ Select corresponding anatomical levels separately for each acquisition. The shor
 ## Documentation
 
 - [Measurement and drawing guide](docs/RADIAL_THICKNESS_GUIDE.md)
+- [8/16/32 sampling comparison and separate result panels](docs/RAY_COUNTS_AND_RESULT_PANELS.md)
 - [Single-frame review](docs/SINGLE_FRAME_REVIEW_GUIDE.md)
 - [Endpoint repeatability](docs/ENDPOINT_REVIEW_GUIDE.md)
 - [Workbook time plots](docs/WORKBOOK_TIME_PLOTS_GUIDE.md)
